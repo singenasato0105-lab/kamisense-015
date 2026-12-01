@@ -8,7 +8,29 @@
      静的配信      … / (役割選択) /admin /screen(投影) /player(挑戦者)  ※全員参加型（投票者枠は廃止）
    起動： node server.js  （PORT=9000 node server.js でポート変更）
 */
-const http=require('http'), fs=require('fs'), path=require('path');
+const http=require('http'), fs=require('fs'), path=require('path'), crypto=require('crypto');
+// 運営PIN：運営の命令(type:'state'/'cmd' で src:'admin')は、ヘッダ X-Admin-Pin が環境変数 ADMIN_PIN と一致した時だけ受け付ける。
+// ADMIN_PIN 未設定時は運営命令を全て拒否する（PINなしで公開されるのを防ぐ。ローカルでも ADMIN_PIN=xxxx node server.js で起動）。
+const ADMIN_PIN=String(process.env.ADMIN_PIN||'').trim();
+const PIN_HASH=ADMIN_PIN?crypto.createHash('sha256').update(ADMIN_PIN).digest():null;
+function pinOk(v){ if(!PIN_HASH||typeof v!=='string'||!v)return false; const h=crypto.createHash('sha256').update(v.trim()).digest(); return crypto.timingSafeEqual(h,PIN_HASH); }
+// 総当たり対策：同じ送り元からPIN違いが5回続いたら10分間はPINを照合しない（正しいPINでも拒否）。成功すれば失敗回数は消える。
+const PIN_MAX_FAIL=5, PIN_LOCK_MS=10*60*1000; const pinFails=new Map();
+function clientKey(req){ const h=req.headers; const xf=String(h['x-forwarded-for']||'').split(',').map(x=>x.trim()).filter(Boolean);
+  return String(h['cf-connecting-ip']||h['true-client-ip']||xf[xf.length-1]||(req.socket&&req.socket.remoteAddress)||'?'); }
+function checkPin(req){   // 戻り値: 'ok' | 'nopin'(サーバ未設定) | 'locked' | 'bad'
+  if(!PIN_HASH)return 'nopin';
+  const k=clientKey(req), now=Date.now(); let f=pinFails.get(k);
+  if(f&&f.until>now)return 'locked';
+  if(f&&now-f.last>PIN_LOCK_MS)f=null;   // ロック明け・最後の失敗から10分経過なら数え直し
+  if(pinOk(req.headers['x-admin-pin'])){ pinFails.delete(k); return 'ok'; }
+  const n=(f&&!f.until?f.n:0)+1;
+  pinFails.set(k,{n:n, last:now, until:n>=PIN_MAX_FAIL?now+PIN_LOCK_MS:0});
+  console.warn('[admin] PIN不一致 from '+k+' ('+n+'回目)'+(n>=PIN_MAX_FAIL?' → 10分ロック':''));
+  if(pinFails.size>5000)pinFails.clear();
+  return n>=PIN_MAX_FAIL?'locked':'bad'; }
+function denyPin(res,r){ const code=r==='nopin'?503:r==='locked'?429:401;
+  res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}); res.end(JSON.stringify({error:r})); }
 const PORT=process.env.PORT||8080, ROOT=__dirname;
 const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.mp3':'audio/mpeg','.ogg':'audio/ogg','.m4a':'audio/mp4','.wav':'audio/wav','.mp4':'video/mp4','.webm':'video/webm'};
 function lanIp(){const n=require('os').networkInterfaces();for(const k in n)for(const x of n[k])if(x.family==='IPv4'&&!x.internal)return x.address;return 'localhost';}
@@ -94,14 +116,20 @@ const server=http.createServer((req,res)=>{
   if(req.method==='POST'&&u.pathname==='/send'){
     let b=''; req.on('data',d=>{b+=d;if(b.length>1e6)req.destroy();});
     req.on('end',()=>{ let m; try{m=JSON.parse(b);}catch(e){res.writeHead(400);res.end();return;}
-      if(m.type==='state'&&m.src==='admin'){ lastState=m; if(!lastState.s)lastState.s=defaultState().s; stateVer++; persist(true); broadcast(lastState); }
-      else if(m.type==='cmd'&&m.src==='admin'){ applyCmd(m); stateVer++; persist(true); broadcast(lastState); }
+      if(!m||typeof m!=='object'){res.writeHead(400);res.end();return;}
+      if(m.src==='admin'){   // 運営の命令はPIN必須。名乗り(src)だけでは通さない
+        const r=checkPin(req); if(r!=='ok'){ denyPin(res,r); return; }
+        if(m.type==='state'){ if(!m.s||typeof m.s!=='object'){res.writeHead(400);res.end();return;} lastState={type:'state',src:'admin',s:m.s}; stateVer++; persist(true); broadcast(lastState); }
+        else if(m.type==='cmd'){ applyCmd(m); stateVer++; persist(true); broadcast(lastState); }
+        else { res.writeHead(400); res.end(); return; } }
       else { seqN++; m._seq=seqN; inbox.push(m); if(inbox.length>400)inbox=inbox.slice(-250);
         const changed=applyParticipant(m);   // サーバーで集計
         if(changed){ stateVer++; persist(); broadcast(lastState); } else { broadcast(m); } }   // 投票はデバウンス保存（1秒に1回）
       res.writeHead(204,{'Access-Control-Allow-Origin':'*'}); res.end(); });
     return;
   }
+  // 運営画面のPIN確認（ログイン時に1回）。204=OK / 401=違う / 429=ロック中 / 503=サーバにPIN未設定
+  if(req.method==='POST'&&u.pathname==='/admin-auth'){ req.resume(); req.on('end',()=>{ const r=checkPin(req); if(r!=='ok'){ denyPin(res,r); return; } res.writeHead(204,{'Cache-Control':'no-store'}); res.end(); }); return; }
   // 時刻同期専用（超軽量・低ジッタ）：クライアントのNTP風オフセット計算に使う
   if(req.method==='GET'&&u.pathname==='/time'){
     res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});
@@ -125,7 +153,7 @@ const server=http.createServer((req,res)=>{
   if(p==='/player')p='/player.html';
   if(p==='/guide')p='/当日運営手順書.html';
   if(p==='/wall')p='/wall.html';
-  if(p==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});res.end('ok v2-load clients='+clients.length);return;}
+  if(p==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});res.end('ok v2-load clients='+clients.length+' pin='+(PIN_HASH?'set':'unset'));return;}
   const allow=['/index.html','/admin.html','/projector.html','/player.html','/当日運営手順書.html','/wall.html','/shared.js','/app.css','/qrcode.min.js','/bgm.js'];
   if(allow.includes(p)){serveFile(res,p.slice(1),req);return;}
   if(/^\/bgm\/[a-z]+\/[a-z0-9_]+\.(mp3|ogg|m4a|wav)$/i.test(p)){ serveFile(res,p.slice(1),req); return; }  // BGM音源
@@ -141,6 +169,7 @@ server.listen(PORT,()=>{
   console.log('  運営     : http://localhost:'+PORT+'/admin');
   console.log('  挑戦者   : http://localhost:'+PORT+'/player');
   console.log('  会場LAN  : http://'+ip+':'+PORT+'/');
+  console.log(PIN_HASH?'  運営PIN  : 設定済み':'  ⚠ 運営PIN(ADMIN_PIN)が未設定です。運営の操作はすべて拒否されます');
 });
 setInterval(()=>{const p='data: '+JSON.stringify({type:'ping',src:'admin'})+'\n\n';clients.forEach(c=>{try{c.res.write(p);}catch(e){}});},3000);
 // 終了シグナルでデバウンス保留中の投票を書き切ってから落ちる（進行状態を取りこぼさない）

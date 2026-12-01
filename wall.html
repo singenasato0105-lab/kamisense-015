@@ -64,7 +64,14 @@
 const N=10;
 const NAMES=['安里信弦','毒島誠','石野貴之','茅原悠紀','遠藤エミ','白井英治','峰竜太','馬場貴也','平本真之','原田幸哉'];   // リハ補充用のデモ名（1号艇=安里信弦）
 const STS=[0.10,0.22,0.04,-0.06,0.13,0.31,0.08,0.17,0.02,0.25];       // リハ補充用のデモST（9号艇0.02=神スタート / 4号艇フライング）
-const post=(m)=>fetch('/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(m)});
+// 運営PIN：/admin と同じタブ内の保存値を使う（無ければ入力を求める）。違えば消して次回また聞く
+const PIN_KEY='kami_admin_pin';
+function wallPin(){ let v=''; try{ v=sessionStorage.getItem(PIN_KEY)||''; }catch(e){} if(!v){ v=(prompt('運営PINを入力してください')||'').trim(); if(v){ try{ sessionStorage.setItem(PIN_KEY,v); }catch(e){} } } return v; }
+const post=async(m)=>{ const pin=wallPin(); if(!pin)throw new Error('PIN未入力');
+  const r=await fetch('/send',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Pin':pin},body:JSON.stringify(m)});
+  if(r.status===401||r.status===429){ try{ sessionStorage.removeItem(PIN_KEY); }catch(e){} }
+  if(r.status!==204){ const msg=r.status===401?'PINが違います':r.status===429?'PIN間違いが続いたため10分ロック中':r.status===503?'サーバーにPIN未設定':'HTTP '+r.status; alert('操作が反映されませんでした：'+msg); throw new Error(msg); }
+  return r; };
 const getState=async()=>{ try{ const r=await fetch('/state',{cache:'no-store'}).then(r=>r.json()); return (r&&r.state&&r.state.s)?r.state.s:null; }catch(e){ return null; } };
 const put=(s)=>post({type:'state',src:'admin',s});   // 状態を丸ごと反映（必ず最新stateを読んでからmergeして呼ぶ＝実参加者を壊さない）
 const stEl=document.getElementById('st'), nextBtn=document.getElementById('next'), stepnoEl=document.getElementById('stepno'),

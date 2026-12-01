@@ -22,6 +22,16 @@
   .aqr .q img,.aqr .q canvas{width:164px !important; height:164px !important;}
   .aqr .lb{margin-top:8px; font-family:var(--jp); font-weight:900; color:#0e2b42; font-size:14px; line-height:1.45;}
   .aqr .lb small{display:block; font-weight:600; color:#5a7186; font-size:11px; margin-top:2px;}
+  /* 運営PIN */
+  #pinGate{position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(4,10,16,.92);}
+  #pinGate.on{display:flex;}
+  .pinbox{width:100%; max-width:340px; background:#0e1a26; border:1px solid var(--line); border-radius:16px; padding:24px 20px; text-align:center;}
+  .pinbox h2{margin:0 0 6px; font-family:var(--jp); font-size:18px; font-weight:900; color:#fff;}
+  .pinbox p{margin:0 0 16px; font-size:13px; line-height:1.7; color:var(--muted);}
+  .pinbox input{width:100%; box-sizing:border-box; font-size:24px; letter-spacing:.3em; text-align:center; padding:12px; border-radius:10px; border:1px solid var(--line); background:#06101a; color:#fff;}
+  .pinbox .btn{width:100%; margin-top:12px;}
+  .pinbox .err{min-height:20px; margin-top:10px; font-size:13px; font-weight:700; color:#ff6b5e;}
+  #sendErr{position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:40; display:none; max-width:calc(100% - 32px); padding:10px 16px; border-radius:10px; background:#3a0d0a; border:1px solid #ff6b5e; color:#ffd9d4; font-size:14px; font-weight:700;}
 </style>
 </head>
 <body>
@@ -47,6 +57,14 @@
   </div>
 </div>
 <div class="conn" id="conn">● 接続中</div>
+<div id="pinGate"><form class="pinbox" id="pinForm" autocomplete="off">
+  <h2>運営PINを入力</h2>
+  <p>運営の操作にはPINが必要です。<br>このタブを閉じるまで再入力は不要です。</p>
+  <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="運営PIN">
+  <button class="btn orange" type="submit" id="pinBtn">はじめる</button>
+  <div class="err" id="pinErr"></div>
+</form></div>
+<div id="sendErr"></div>
 <script src="qrcode.min.js"></script>
 <script src="shared.js"></script>
 <script>
@@ -68,7 +86,29 @@
   let holdUntil=0;   // 操作直後は自分の楽観表示を優先（サーバ反映までのちらつき防止）
   function joinedCount(){ return s.joined.filter(Boolean).length; }
   function resCount(){ return s.results.filter((r,i)=>s.joined[i]&&r!=null).length; }
-  function send(action,value){ if(MIRROR)return; bus.post({type:'cmd',src:'admin',action:action,value:value}); holdUntil=Date.now()+1000; }
+  // ===== 運営PIN：初回に入力→サーバで確認→sessionStorageに保持し、命令ごとに X-Admin-Pin ヘッダで送る =====
+  const PIN_KEY='kami_admin_pin';
+  function getPin(){ try{ return sessionStorage.getItem(PIN_KEY)||''; }catch(e){ return window.__kamiPin||''; } }
+  function setPin(v){ try{ if(v)sessionStorage.setItem(PIN_KEY,v); else sessionStorage.removeItem(PIN_KEY); }catch(e){} window.__kamiPin=v||''; }
+  const PIN_MSG={bad:'PINが違います',locked:'PINの間違いが続いたため10分間ロック中です',nopin:'サーバーにPINが設定されていません（Renderの環境変数 ADMIN_PIN）',net:'サーバーに繋がりません。通信を確認してください'};
+  function showGate(msg){ $('#pinErr').textContent=msg||''; $('#pinGate').classList.add('on'); setTimeout(()=>{ try{$('#pinIn').focus();}catch(e){} },50); }
+  function errOf(r){ return r.status===401?'bad':r.status===429?'locked':r.status===503?'nopin':'net'; }
+  $('#pinForm').addEventListener('submit',ev=>{ ev.preventDefault(); const v=$('#pinIn').value.trim(); if(!v){ $('#pinErr').textContent='PINを入力してください'; return; }
+    $('#pinBtn').disabled=true;
+    fetch('/admin-auth',{method:'POST',headers:{'X-Admin-Pin':v},cache:'no-store'})
+      .then(r=>{ if(r.status===204){ setPin(v); $('#pinIn').value=''; $('#pinGate').classList.remove('on'); } else { $('#pinErr').textContent=PIN_MSG[errOf(r)]; } })
+      .catch(()=>{ $('#pinErr').textContent=PIN_MSG.net; }).finally(()=>{ $('#pinBtn').disabled=false; }); });
+  let errT=0;
+  function flashErr(msg){ const e=$('#sendErr'); e.textContent=msg; e.style.display='block'; clearTimeout(errT); errT=setTimeout(()=>{ e.style.display='none'; },6000); }
+  function send(action,value){ if(MIRROR)return;
+    const pin=getPin(); if(!pin){ holdUntil=0; showGate('操作する前にPINを入力してください'); return; }
+    holdUntil=Date.now()+1000;
+    fetch('/send',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Pin':pin},body:JSON.stringify({type:'cmd',src:'admin',action:action,value:value})})
+      .then(r=>{ if(r.status===204)return; const k=errOf(r); holdUntil=0;
+        if(k==='bad'||k==='locked'){ setPin(''); showGate(PIN_MSG[k]+'（今の操作は反映されていません）'); }
+        else flashErr('操作が反映されませんでした：'+PIN_MSG[k]); })
+      .catch(()=>{ holdUntil=0; flashErr('操作が反映されませんでした：'+PIN_MSG.net); }); }
+  if(!MIRROR && !getPin()) showGate('');
 
   function render(){
     document.getElementById('phasebar').innerHTML=PHASES.map(p=>`<span class="ph ${s.phase===p[0]?'on':''}">${p[1]}</span>`).join('');
