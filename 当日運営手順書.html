@@ -5,101 +5,175 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>当日運営手順書 ／ 神センス0.15チャレンジ</title>
 <style>
-  :root{--ink:#12222c;--mut:#5a7186;--line:#dce6ee;--gold:#c98a12;--red:#d33;--blue:#1f6fe8;--bg:#f6f9fb;}
+  /* 地=白 / 文字=墨 / 見出し=紺 / 強調=運営画面の進行ボタンと同じ橙（ボタン名にだけ使う） */
+  :root{--ink:#1b2630;--sub:#55636f;--line:#d5dde3;--navy:#12324a;--btn:#b8560a;--btnbg:#fff4ea;--bg:#fff;}
   *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:"Hiragino Sans","Yu Gothic",sans-serif;color:var(--ink);background:var(--bg);line-height:1.7;-webkit-font-smoothing:antialiased;}
-  .wrap{max-width:820px;margin:0 auto;padding:32px 20px 80px;}
-  h1{font-size:26px;font-weight:900;letter-spacing:.01em;}
-  .sub{color:var(--mut);margin-top:4px;font-size:14px;}
-  h2{font-size:19px;font-weight:900;margin:30px 0 10px;padding:8px 12px;background:#0e2b42;color:#fff;border-radius:8px;}
-  h3{font-size:15px;font-weight:800;margin:16px 0 6px;color:#0e2b42;}
-  p,li{font-size:14.5px;}
-  ul,ol{margin:6px 0 6px 22px;}
-  li{margin:3px 0;}
-  code{background:#eef3f7;border:1px solid var(--line);border-radius:5px;padding:1px 7px;font-size:13px;color:#0e2b42;}
-  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:10px 0;box-shadow:0 4px 14px rgba(20,40,60,.05);}
-  .role{display:grid;grid-template-columns:120px 1fr;gap:8px 14px;align-items:baseline;}
-  .role b{color:#0e2b42;}
-  .flow{counter-reset:f;}
-  .flow .step{position:relative;padding:12px 14px 12px 52px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff;}
-  .flow .step::before{counter-increment:f;content:counter(f);position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:8px;background:#1f6fe8;color:#fff;font-weight:900;display:grid;place-items:center;}
-  .flow .step b{color:#0e2b42;}
-  .note{background:#fff8e6;border:1px solid #f0d896;border-radius:10px;padding:12px 14px;margin:8px 0;font-size:14px;}
-  .warn{background:#fdecec;border:1px solid #f2b8b8;border-radius:10px;padding:12px 14px;margin:8px 0;font-size:14px;}
-  .tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:#e8eef4;color:#0e2b42;margin-right:6px;}
-  table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.5px;}
-  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;}
-  th{background:#eef3f7;}
-  .kbd{font-weight:800;color:var(--blue);}
-  @media print{body{background:#fff;} .card,.step{box-shadow:none;}}
+  body{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:760px;margin:0 auto;padding:40px 16px 80px;}
+  header{padding-bottom:8px;}
+  h1{font-size:28px;line-height:1.4;font-weight:700;color:var(--navy);}
+  .lead{margin-top:8px;color:var(--sub);}
+  section{margin-top:48px;}
+  h2{font-size:21px;line-height:1.4;font-weight:700;color:var(--navy);margin-bottom:16px;}
+  h3{font-size:17px;font-weight:700;margin:24px 0 8px;}
+  p+p{margin-top:8px;}
+  .sub{color:var(--sub);font-size:14px;}
+  code{font-family:"SF Mono",Menlo,monospace;font-size:14px;background:#f1f4f6;border-radius:4px;padding:1px 6px;word-break:break-all;}
+  /* 運営画面のボタン名。実物と同じ文言で書く */
+  .b{display:inline-block;font-weight:700;color:var(--btn);background:var(--btnbg);border:1px solid #f0c9a6;border-radius:4px;padding:0 8px;line-height:1.6;white-space:nowrap;}
+
+  /* チェックリスト（開場前） */
+  .check{list-style:none;}
+  .check li{position:relative;padding:8px 0 8px 32px;border-top:1px solid var(--line);}
+  .check li:last-child{border-bottom:1px solid var(--line);}
+  .check li::before{content:"";position:absolute;left:2px;top:13px;width:16px;height:16px;border:2px solid var(--sub);border-radius:3px;}
+  .check b{color:var(--navy);}
+
+  /* 1ラウンドの進め方（この資料の主役） */
+  .round{list-style:none;counter-reset:r;border-left:3px solid var(--navy);margin-left:14px;}
+  .round li{counter-increment:r;position:relative;padding:0 0 24px 32px;}
+  .round li:last-child{padding-bottom:0;}
+  .round li::before{content:counter(r);position:absolute;left:-16px;top:0;width:29px;height:29px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:15px;line-height:29px;text-align:center;}
+  .round .act{font-size:18px;font-weight:700;line-height:1.6;}
+  .round .what{margin-top:4px;}
+  .round .tip{margin-top:4px;color:var(--sub);font-size:15px;}
+  .round li.opt .act{font-weight:400;}
+
+  table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.6;}
+  th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top;}
+  th{font-weight:700;color:var(--navy);border-bottom:2px solid var(--navy);}
+  tr:first-child td{border-top:0;}
+  .urls td:first-child{white-space:nowrap;font-weight:700;width:5.5em;}
+  .urls td:nth-child(2) code{white-space:nowrap;word-break:normal;}
+  .trouble td:first-child{font-weight:700;width:36%;}
+
+  .rules li{margin:8px 0 8px 20px;}
+  footer{margin-top:64px;color:var(--sub);font-size:14px;}
+
+  @media (max-width:560px){
+    h1{font-size:24px;} h2{font-size:19px;}
+    .round .act{font-size:17px;}
+    .urls tr, .trouble tr{display:block;padding:10px 0;border-bottom:1px solid var(--line);}
+    .urls th, .trouble th{display:none;}
+    .urls td, .trouble td{display:block;border:0;padding:2px 0;width:auto !important;}
+    .urls td:nth-child(2) code{white-space:normal;word-break:break-all;}
+  }
+  @media print{
+    footer{margin-top:24px;}
+    @page{size:A4;margin:14mm 14mm 16mm;}
+    body{font-size:11pt;}
+    .wrap{max-width:none;padding:0;}
+    section{margin-top:22px;break-inside:avoid;}
+    section.round-sec{break-before:page;}
+    h2{font-size:15pt;margin-bottom:10px;}
+    .round li{padding-bottom:9px;}
+    .round .what,.round .tip{margin-top:1px;}
+    .round-sec > p{margin-bottom:14px !important;}
+    .trouble-sec{break-before:page;}
+    .round .act{font-size:12.5pt;}
+    table{font-size:10pt;}
+    tr,li{break-inside:avoid;}
+    .b{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .round li::before{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>当日運営手順書</h1>
-  <div class="sub">神センス！スタートタイミング「0.15」チャレンジ ／ ボートレースPRイベント ／ 株式会社エスノヴァ</div>
+  <header>
+    <h1>当日運営手順書</h1>
+    <p class="lead">神センス！スタートタイミング「0.15」チャレンジ（ボートレースPRイベント）。挑戦者は1ラウンド最大11人。大時計が0を差す瞬間にいちばん近くPUSHした順に着順が決まり、上位2名に商品をプレゼントします。</p>
+  </header>
 
-  <h2>0. これは何か</h2>
-  <div class="card">
-    <b>全員参加型</b>。挑戦者（1ラウンド10人）が「スタート0.15チャレンジ」に挑み、大時計が0を差す瞬間にいちばん近い（＝神スタート）順に着順が決まります。<b>0秒に近い上位2名に商品プレゼント</b>。
-    <b>投影・挑戦者スマホ・運営</b>の3画面がリアルタイム連動します（観客の投票枠は廃止）。
-  </div>
+  <section>
+    <h2>開場の30分前までに</h2>
+    <h3 style="margin-top:0">開くURL</h3>
+    <table class="urls">
+      <tr><th>画面</th><th>URL</th><th>端末</th></tr>
+      <tr><td>投影</td><td><code>https://kamisense-015.onrender.com/screen</code></td><td>プロジェクター・大型モニター</td></tr>
+      <tr><td>運営</td><td><code>https://kamisense-015.onrender.com/admin</code></td><td>MCの手元のPC・タブレット</td></tr>
+      <tr><td>挑戦者</td><td><code>https://kamisense-015.onrender.com/player</code></td><td>挑戦者それぞれのスマホ（QRから）</td></tr>
+      <tr><td>見守り用</td><td><code>https://kamisense-015.onrender.com/admin?mirror=1</code></td><td>サブのスタッフ用。操作はできません（PIN不要）</td></tr>
+    </table>
+    <p class="sub" style="margin-top:8px">インターネットにつながっていれば、会場のWi-Fiでもモバイル回線でも動きます。全員が同じWi-Fiにいる必要はありません。</p>
 
-  <h2>1. 事前準備（開場前）</h2>
-  <div class="flow">
-    <div class="step"><b>公開URLを開くだけ</b>：専用サーバは公開URLで常時稼働中。各端末で下表のURLを開きます（インストール不要）。</div>
-    <div class="step"><b>ネットに繋がっていればOK</b>：会場Wi-Fi・モバイル回線どちらでも可。<b>同じネットワークでなくても連動</b>します（会場外・遠隔からも参加OK）。</div>
-    <div class="step"><b>3画面を開く</b>（下表：投影・運営・挑戦者）。運営画面のURL欄にも各アドレスが自動表示されます。</div>
-    <div class="step"><b>運営PINを入れる</b>：運営画面(<code>/admin</code>)を開くとPIN入力が出るので、事前に共有されたPINを入れて「はじめる」（同じタブならリロードしても再入力不要。新しいタブ・別端末では再入力。5回間違えるとその端末は10分ロック）。</div>
-    <div class="step"><b>音声を有効化</b>：投影画面を<span class="kbd">1回クリック</span>すると会場BGMの音が解禁＆全cueをプリロード（以降は瞬時に切替）。</div>
-    <div class="step"><b>BGMファイルを配置済みか確認</b>：<code>bgm/&lt;会場&gt;/parade.mp3</code>（場内BGM・会場別）と <code>bgm/common/&lt;cue&gt;.mp3</code>（fanfare/result/close/race）。未配置のcueは無音（ゲームは動きます）。</div>
-  </div>
-  <table>
-    <tr><th>役割</th><th>開くURL</th><th>端末</th></tr>
-    <tr><td>📺 投影（大画面）</td><td><code>https://kamisense-015.onrender.com/screen</code></td><td>プロジェクター/大型モニタ</td></tr>
-    <tr><td>🎛 運営</td><td><code>https://kamisense-015.onrender.com/admin</code></td><td>MCの手元PC/タブレット</td></tr>
-    <tr><td>🏁 挑戦者（×10）</td><td><code>https://kamisense-015.onrender.com/player</code></td><td>挑戦者各自のスマホ</td></tr>
-  </table>
-  <div class="note"><span class="tag">導線</span>挑戦者は<b>投影ロビーのQR</b>または運営画面のQR(<code>/player</code>)から参加（号艇を選択）。1ラウンド10人・2ラウンドで全員が1回挑戦できる想定。スマホがない人は運営の共有端末で対応。</div>
+    <h3>やること</h3>
+    <ul class="check">
+      <li><b>上の表の画面を開く</b>。サーバーは15分使わないと眠るので、最初の表示に1分ほどかかることがあります。開いておけば眠りません。</li>
+      <li><b>運営画面で運営PINを入れる</b>。<code>/admin</code> を開くとPIN入力が出るので、事前に共有されたPINを入れて <span class="b">はじめる</span>。</li>
+      <li><b>投影画面を1回クリックする</b>。ブラウザの決まりで、クリックするまで音が出ません。音は投影画面からだけ出るので、会場のスピーカーは投影用のPCにつなぎます。右上のスピーカーがミュートになっていないかも見ます。</li>
+      <li><b>挑戦者用のQRが映っているか見る</b>。投影のロビー画面と運営画面の両方に出ます。</li>
+    </ul>
+  </section>
 
-  <h2>2. 当日の進行フロー（1ラウンド）</h2>
-  <div class="flow">
-    <div class="step"><b>会場を選ぶ</b>：運営ロビーの「1部 鳴門 / 2部 児島 / 3部 丸亀」から今の部を選択 → 投影のBGMがその会場に切替。</div>
-    <div class="step"><b>挑戦者エントリー</b>：10人が各自スマホ(<code>/player</code>)で号艇を選んで参加。投影ロビーに枠が点灯。場内BGMが流れる。</div>
-    <div class="step"><b>「スタート勝負へ（発走）」</b>を押す → ファンファーレ→大時計スタート。10人が<b>同時</b>に、大時計が消えたら感覚でPUSH（走行音）。</div>
-    <div class="step"><b>全員PUSHを見届けたら「結果発表へ」</b>。助走→スタートを切る演出のあと、0秒に近い順の着順を投影。</div>
-    <div class="step"><b>「商品プレゼント発表へ」</b> → 0秒に近い<b>上位2名</b>を表彰台で発表＆商品プレゼント演出。</div>
-    <div class="step"><b>「次のラウンド（同メンバー）」</b>で次へ（別メンバーで回す部は「最初から」）。会場を変える部では、運営ロビーで会場を選び直す。</div>
-  </div>
+  <section class="round-sec">
+    <h2>1ラウンドの進め方</h2>
+    <p style="margin-bottom:24px">運営画面の下に、次に押すボタンが1つずつ出ます。上から順に押していきます。押し間違えたら、左にある <span class="b">◀ 〜に戻る</span> で1つ前に戻れます。</p>
+    <ol class="round">
+      <li>
+        <div class="act">会場を選ぶ：<span class="b">1部 鳴門</span> <span class="b">2部 児島</span> <span class="b">3部 丸亀</span></div>
+        <div class="what">投影の場内BGMがその会場の曲に変わります。選んだ会場には ● が付きます。</div>
+      </li>
+      <li>
+        <div class="act">挑戦者のエントリーを待つ</div>
+        <div class="what">挑戦者はQRから入って号艇を選びます。運営画面の「参加 ◯/11」で人数が分かります。</div>
+        <div class="tip">ルールを説明したい時は <span class="b">ルール説明を表示</span>。投影にルールが出ます。</div>
+      </li>
+      <li>
+        <div class="act"><span class="b">発走（ファンファーレ）</span> を押す</div>
+        <div class="what">ファンファーレ（約19秒）と煽りの演出が流れます。鳴り終わると、次を押すまで音は止まります。挑戦者が0人でも押せます。</div>
+      </li>
+      <li>
+        <div class="act"><span class="b">カウントスタート（よーいドン）</span> を押す</div>
+        <div class="what">大時計が動き出し、走行音が鳴ります。大時計は0の4秒前に消えるので、挑戦者はそこから感覚でスマホの PUSH を押します。</div>
+        <div class="tip">ファンファーレの途中で押しても、鳴り終わってから大時計が始まります。</div>
+      </li>
+      <li>
+        <div class="act">運営画面の「完了 ◯/◯」が参加人数に届いたら <span class="b">結果発表へ</span></div>
+        <div class="what">走行音つきの演出のあと、投影に1位が出て止まります。ここから先は場内BGMに戻ります。</div>
+      </li>
+      <li>
+        <div class="act"><span class="b">順位を発表</span> を押す</div>
+        <div class="what">全員の順位表が出ます。フライング（0秒より前のPUSH）も、0秒への近さで順位に入ります。表では F が付きます。</div>
+      </li>
+      <li>
+        <div class="act"><span class="b">商品プレゼント発表へ</span> を押す</div>
+        <div class="what">上位2名が表彰台に出ます。ここで商品をお渡しします。</div>
+      </li>
+      <li>
+        <div class="act">次へ：<span class="b">次のラウンド（同メンバー）</span> か <span class="b">最初から</span></div>
+        <div class="what">同じ挑戦者でもう一度なら前者、挑戦者を入れ替えるなら後者です。部が変わる時は、ロビーに戻ってから会場を選び直します。</div>
+      </li>
+    </ol>
+  </section>
 
-  <h2>3. 音（BGM）の流れ</h2>
-  <div class="card">
-    <b>周回展示（会場BGM・ループ）</b> → <b>締切音</b> → <b>ファンファーレ（全国共通）</b> → <b>走行音</b> → <b>結果発表</b>、をゲーム進行に合わせて<b>自動で素早く切替</b>。
-    冒頭の会場選択で <b>1部 鳴門 / 2部 児島 / 3部 丸亀</b> の場内BGMが切り替わります。<br>
-    ※ 音源は<b>ローカルmp3を事前配置</b>（<code>bgm/</code> 内）。ネット不要・広告なしで確実に鳴ります。最初の画面クリックで音声解禁。
-  </div>
+  <section class="trouble-sec">
+    <h2>困ったとき</h2>
+    <table class="trouble">
+      <tr><th>こうなった</th><th>こうする</th></tr>
+      <tr><td>運営画面をリロードしてしまった</td><td>そのまま続けられます。進行はサーバーに残っています。同じタブならPINも入れ直し不要です。</td></tr>
+      <tr><td>「PINが違います」と出る</td><td>共有されたPINを確かめて入れ直します。<b>5回間違えるとその端末は10分間ロックされます。</b>別の端末からなら入れます。</td></tr>
+      <tr><td>「サーバーにPINが設定されていません」と出る</td><td>運営側では直せません。サーバーの管理担当に連絡します。</td></tr>
+      <tr><td>新しいタブや別の端末で運営画面を開いた</td><td>PINの入力がもう一度出ます。同じPINを入れます。</td></tr>
+      <tr><td>画面に「未接続」と出る</td><td>端末のネット接続を確かめて、ページを再読み込みします。サーバーが眠っていた時は、1分ほどで戻ります。</td></tr>
+      <tr><td>しばらく待っても戻らない</td><td>サーバーが再起動した時は、エントリー状況が消えていることがあります。挑戦者にもう一度QRから入ってもらいます。それでも動かなければ、サーバーの管理担当に連絡します。</td></tr>
+      <tr><td>音が鳴らない</td><td>投影画面を1回クリックします。右上のスピーカーのミュートを外します。投影用PCの音量と、スピーカーへの接続を確かめます。</td></tr>
+      <tr><td>投影画面に「別の投影画面で音声を再生中」と出る</td><td>音は最後にクリックした投影画面の1つからだけ出ます。音を出したい画面をクリックします。</td></tr>
+      <tr><td>挑戦者が入れない</td><td>エントリーできるのはロビーの間だけです。ほかの人が選んだ号艇は選べないので、空いている号艇を選んでもらいます。</td></tr>
+      <tr><td>全部やり直したい</td><td>ロビーの <span class="b">参加者をリセット</span> か、表彰のあとの <span class="b">最初から</span>。選んだ会場はそのまま残ります。</td></tr>
+    </table>
+  </section>
 
-  <h2>4. トラブル対応</h2>
-  <table>
-    <tr><th>症状</th><th>対処</th></tr>
-    <tr><td>運営画面を誤ってリロードした</td><td><b>問題なし。自動で"続きから"復帰します</b>（進行状態はサーバー保存）。</td></tr>
-    <tr><td>サーバーが落ちた</td><td>再度 <code>node server.js</code>。<b>前回の進行状態を復元</b>して続行できます。</td></tr>
-    <tr><td>スマホが「未接続」表示</td><td>ネット接続を確認（Wi-Fi／モバイル回線）。ブラウザを再読込。URLが合っているか確認。</td></tr>
-    <tr><td>音が鳴らない</td><td>投影画面を1回クリック（音声解禁）。🔊ボタンでミュート解除。mp3が <code>bgm/&lt;会場&gt;/parade.mp3</code> ・ <code>bgm/common/&lt;cue&gt;.mp3</code> に置いてあるか確認。</td></tr>
-    <tr><td>挑戦者が参加できない</td><td>投影/運営のQRを再提示。既に埋まった号艇は選べません（別の号艇へ）。エントリー受付は「ロビー」中のみ。</td></tr>
-    <tr><td>やり直したい</td><td>運営の「最初から」で全リセット。会場選択は保持されます。</td></tr>
-  </table>
+  <section>
+    <h2>覚えておくこと</h2>
+    <ul class="rules">
+      <li>運営画面は閉じても進行は消えませんが、進めるボタンは運営画面にしかありません。開いたままにしておきます。</li>
+      <li>運営PINは運営スタッフだけで共有します。挑戦者に見える場所で入れないでください。</li>
+      <li>挑戦者のQRは <code>/player</code> です。<code>/admin</code> のURLは会場に映さないでください。</li>
+    </ul>
+  </section>
 
-  <h2>5. 注意点</h2>
-  <ul>
-    <li><b>全員参加型</b>：観客の投票枠は廃止。参加者全員が挑戦者としてスタート勝負に挑みます。</li>
-    <li><b>賞は上位2名</b>：0秒にいちばん近い上位2名に商品プレゼント。<b>フライング（号砲前）も0秒への近さで順位に入れる</b>ので、賞品は必ず配れます（結果表ではフライングに「F」表示）。</li>
-    <li>運営画面(<code>/admin</code>)は<b>ゲームの頭脳</b>。開きっぱなしにしてください（閉じても復旧はできますが、開いていること前提）。</li>
-    <li><b>公開URL運用</b>：各端末がネットに繋がっていれば、同じWi-Fiでなくても・会場外/遠隔からも同じURLで参加できます。</li>
-    <li>挑戦者QRは投影ロビーと運営画面(<code>/admin</code>)の両方に表示されます。</li>
-  </ul>
-
-  <div class="sub" style="margin-top:30px">株式会社エスノヴァ ／ ボートレースPRイベント用</div>
+  <footer>株式会社エスノヴァ ／ ボートレースPRイベント用</footer>
 </div>
 </body>
 </html>
